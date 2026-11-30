@@ -50,13 +50,7 @@ context::context(
 				// OpenGL identity matrix:
 				//   viewport edges: left = -1, right = 1, top = 1, bottom = -1
 				//   z-axis towards viewer
-				.set_identity()
-				// x-axis right, y-axis down, z-axis away
-				.scale(1, -1, -1)
-				// viewport edges: left = 0, top = 0
-				.translate(-1, -1)
-				// viewport edges: right = 1, bottom = 1
-				.scale(2, 2)
+				.set_identity().scale(1, -1, -1).translate(-1, -1, -1).scale(2, 2, 2)
 		} // clang-format on
 	)
 {
@@ -81,6 +75,12 @@ utki::shared_ref<ruis::render::frame_buffer> context::make_framebuffer( //
 
 void context::set_framebuffer_internal(ruis::render::frame_buffer* fb)
 {
+	if (fb) {
+		this->current_fb = fb->weak_from_this();
+	} else {
+		this->current_fb.reset();
+	}
+
 	if (!this->default_framebuffer_initialized) {
 		// On some platforms the default framebuffer is not 0, so because of this
 		// check if default framebuffer value is saved or not every time some
@@ -208,7 +208,7 @@ r4::rectangle<uint32_t> context::get_viewport() const
 
 uint32_t context::effective_target_height() const
 {
-	auto fb = this->get_framebuffer();
+	auto fb = this->current_fb.lock();
 	if (fb) {
 		return fb->dims().y();
 	}
